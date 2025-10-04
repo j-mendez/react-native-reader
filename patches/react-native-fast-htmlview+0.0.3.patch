@@ -1,0 +1,25 @@
+diff --git a/node_modules/react-native-fast-htmlview/HTMLView.js b/node_modules/react-native-fast-htmlview/HTMLView.js
+index 5e0e046..3317b73 100644
+--- a/node_modules/react-native-fast-htmlview/HTMLView.js
++++ b/node_modules/react-native-fast-htmlview/HTMLView.js
+@@ -59,8 +59,18 @@ class HtmlView extends PureComponent {
+   }
+ 
+   componentDidUpdate(prevProps) {
+-    if (this.props.value !== prevProps.value || this.props.stylesheet !== prevProps.stylesheet || this.props.textComponentProps !== prevProps.textComponentProps || this.props.nodeComponentProps !== prevProps.nodeComponentProps) {
+-      this.startHtmlRender(this.props.value, this.props.stylesheet, this.props.textComponentProps, this.props.nodeComponentProps);
++    if (
++      this.props.value !== prevProps.value ||
++      this.props.stylesheet !== prevProps.stylesheet ||
++      this.props.textComponentProps !== prevProps.textComponentProps ||
++      this.props.nodeComponentProps !== prevProps.nodeComponentProps
++    ) {
++      this.startHtmlRender(
++        this.props.value,
++        this.props.stylesheet,
++        this.props.textComponentProps,
++        this.props.nodeComponentProps
++      );
+     }
+   }
+ 

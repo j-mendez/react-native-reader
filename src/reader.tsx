@@ -12,11 +12,18 @@ class ReadabilityView extends PureComponent<Props, State> {
   constructor(props: Props) {
     super(props);
     this.parseHtml = this.parseHtml.bind(this);
+    this.state = {
+      cleanHtmlSource: undefined,
+    } as any;
   }
 
   componentDidMount() {
     this.mounted = true;
-    if (!this.props.lazy) {
+    this.parseHtml();
+  }
+
+  componentDidUpdate(prevProps: Props) {
+    if (prevProps.url !== this.props.url || prevProps.html !== this.props.html) {
       this.parseHtml();
     }
   }
@@ -25,68 +32,29 @@ class ReadabilityView extends PureComponent<Props, State> {
     this.mounted = false;
   }
 
-  componentDidUpdate(prevProps) {
-    if (
-      this.props.url !== prevProps.url ||
-      this.props.html !== prevProps.html ||
-      this.props.lazy !== prevProps.lazy
-    ) {
-      this.parseHtml();
+private async parseHtml() {
+  const { url, html, config } = this.props;
+  let source: string | undefined;
+
+  try {
+    if (html && html.trim().length > 0) {
+      const article: any = await cleanHtml(html, url, config);
+      source = article && typeof article.content === "string" ? article.content : undefined;
+    } else {
+      source = undefined;
     }
+  } catch (e) {
+    console.warn("Error cleaning HTML:", e);
+    source = html;
   }
 
-  async getData() {
-    const { url } = this.props;
-
-    try {
-      const response = await fetch(url);
-      return await response.text();
-    } catch (error) {
-      this.logError(error);
-    }
+  if (this.mounted) {
+    this.setState({ cleanHtmlSource: source });
   }
-
-  async parseHtml() {
-    const { config, url, html } = this.props;
-
-    let htmlContent = html;
-
-    if (!htmlContent) {
-      try {
-        htmlContent = await this.getData();
-      } catch (error) {
-        this.logError(error);
-      }
-    }
-
-    if (htmlContent) {
-      try {
-        const readabilityArticle = await cleanHtml(htmlContent, url, config);
-        this.setView(readabilityArticle);
-      } catch (error) {
-        this.logError(error);
-      }
-    }
-  }
-
-  setView(readabilityArticle) {
-    this.mounted &&
-      this.setState({
-        cleanHtmlSource: !readabilityArticle
-          ? this.props.errorPage ||
-            `<h1>Sorry, issue parsing ${this.props.url}</h1>`
-          : readabilityArticle.content,
-      });
-  }
-
-  logError(error) {
-    const { onError } = this.props;
-    typeof onError === "function" ? onError(error) : console.error(error);
-    this.setView(null);
-  }
+}
 
   render() {
-    const cleanHtmlSource = this.state && this.state.cleanHtmlSource;
+    const { cleanHtmlSource } = this.state as any;
     const props = { ...this.props, styles };
 
     return (
