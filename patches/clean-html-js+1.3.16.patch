@@ -1,0 +1,225 @@
+diff --git a/node_modules/clean-html-js/dist/clean-html-css.js b/node_modules/clean-html-js/dist/clean-html-css.js
+index 4c1e375..41ea21d 100644
+--- a/node_modules/clean-html-js/dist/clean-html-css.js
++++ b/node_modules/clean-html-js/dist/clean-html-css.js
+@@ -1,28 +1,32 @@
+ "use strict";
+ Object.defineProperty(exports, "__esModule", { value: true });
+ exports.nonTextTags = exports.allowedTags = void 0;
++
+ const nonTextTags = [
+-    "style",
+-    "script",
+-    "textarea",
+-    "noscript",
+-    "html",
+-    "body",
+-    "div",
+-    "span",
++  "style",
++  "script",
++  "textarea",
++  "noscript",
++  "html",
++  "body",
++  "div",
++  "span",
+ ];
+ exports.nonTextTags = nonTextTags;
++
+ const allowedTags = [
+-    "html",
+-    "body",
+-    "p",
+-    "h1",
+-    "h2",
+-    "h3",
+-    "h4",
+-    "section",
+-    "div",
+-    "span",
++  "html",
++  "body",
++  "p",
++  "h1",
++  "h2",
++  "h3",
++  "h4",
++  "section",
++  "div",
++  "span",
++  "a", // ✅ allow anchor tags
+ ];
+ exports.allowedTags = allowedTags;
++
+ //# sourceMappingURL=clean-html-css.js.map
+\ No newline at end of file
+diff --git a/node_modules/clean-html-js/dist/clean-html.js b/node_modules/clean-html-js/dist/clean-html.js
+index d433ead..fbad38c 100644
+--- a/node_modules/clean-html-js/dist/clean-html.js
++++ b/node_modules/clean-html-js/dist/clean-html.js
+@@ -1,6 +1,6 @@
+ "use strict";
+ var __importDefault = (this && this.__importDefault) || function (mod) {
+-    return (mod && mod.__esModule) ? mod : { "default": mod };
++  return (mod && mod.__esModule) ? mod : { "default": mod };
+ };
+ Object.defineProperty(exports, "__esModule", { value: true });
+ const readability_node_1 = require("readability-node");
+@@ -9,79 +9,92 @@ const url_parse_1 = __importDefault(require("url-parse"));
+ const sanitize_html_1 = __importDefault(require("sanitize-html"));
+ const clean_html_css_1 = require("./clean-html-css");
+ const fetch_1 = require("./fetch");
++
+ function convertHtmlToXhtml(html) {
+-    try {
+-        const xmlSerializer = new xmldom_silent_1.XMLSerializer();
+-        const xhtmlDocument = new xmldom_silent_1.DOMParser({
+-            errorHandler: function (level, msg) {
+-                if (level === "error") {
+-                    throw new Error(`Unable to convert HTML to XHTML: ${msg}`);
+-                }
+-            }
+-        }).parseFromString(html, "text/html");
+-        return xmlSerializer.serializeToString(xhtmlDocument);
+-    }
+-    catch (e) {
+-        console.error(e);
+-    }
++  try {
++    const xmlSerializer = new xmldom_silent_1.XMLSerializer();
++    const xhtmlDocument = new xmldom_silent_1.DOMParser({
++      errorHandler: function (level, msg) {
++        if (level === "error") {
++          throw new Error(`Unable to convert HTML to XHTML: ${msg}`);
++        }
++      },
++    }).parseFromString(html, "text/html");
++    return xmlSerializer.serializeToString(xhtmlDocument);
++  } catch (e) {
++    console.error(e);
++  }
+ }
++
+ function createJsDomDocument(xhtml) {
+-    try {
+-        const jsDomParser = new readability_node_1.JSDOMParser();
+-        jsDomParser.parse(xhtml.trim());
+-        if (jsDomParser.errorState) {
+-            throw new Error(`Unable to parse XHTML into JsDom ${jsDomParser.errorState}`);
+-        }
+-        return jsDomParser.doc;
+-    }
+-    catch (e) {
+-        console.error(e);
++  try {
++    const jsDomParser = new readability_node_1.JSDOMParser();
++    jsDomParser.parse(xhtml.trim());
++    if (jsDomParser.errorState) {
++      throw new Error(
++        `Unable to parse XHTML into JsDom ${jsDomParser.errorState}`
++      );
+     }
++    return jsDomParser.doc;
++  } catch (e) {
++    console.error(e);
++  }
+ }
++
+ function createReadabilityUrl(sourceUrl) {
+-    const sourceUrlParsed = new url_parse_1.default(sourceUrl);
+-    if (!sourceUrlParsed || sourceUrlParsed.host.length === 0) {
+-        throw new Error("Invalid or no source url provided");
+-    }
+-    return {
+-        spec: sourceUrlParsed.href,
+-        host: sourceUrlParsed.host,
+-        scheme: sourceUrlParsed.protocol.slice(0, -1),
+-        prePath: `${sourceUrlParsed.protocol}//${sourceUrlParsed.host}`,
+-        pathBase: `${sourceUrlParsed.protocol}//${sourceUrlParsed.host}${sourceUrlParsed.pathname.substring(0, sourceUrlParsed.pathname.lastIndexOf("/") + 1)}`
+-    };
++  const sourceUrlParsed = new url_parse_1.default(sourceUrl);
++  if (!sourceUrlParsed || sourceUrlParsed.host.length === 0) {
++    throw new Error("Invalid or no source url provided");
++  }
++  return {
++    spec: sourceUrlParsed.href,
++    host: sourceUrlParsed.host,
++    scheme: sourceUrlParsed.protocol.slice(0, -1),
++    prePath: `${sourceUrlParsed.protocol}//${sourceUrlParsed.host}`,
++    pathBase: `${sourceUrlParsed.protocol}//${sourceUrlParsed.host}${sourceUrlParsed.pathname.substring(
++      0,
++      sourceUrlParsed.pathname.lastIndexOf("/") + 1
++    )}`,
++  };
+ }
++
+ async function cleanHtml(html, sourceUrl, config = { allowedTags: [], nonTextTags: [] }) {
++  try {
++    html = !html && sourceUrl ? await (0, fetch_1.fetchHtml)(sourceUrl) : html;
++  } catch (e) {
++    console.error(e);
++  }
++
++  html = (0, sanitize_html_1.default)(html, {
++    allowedTags: [
++      ...clean_html_css_1.allowedTags,
++      ...((config && config.allowedTags) ? config.allowedTags : []),
++    ],
++    nonTextTags: [
++      ...clean_html_css_1.nonTextTags,
++      ...((config && config.nonTextTags) ? config.nonTextTags : []),
++    ],
++    allowedAttributes: {
++      a: ["href"], // ✅ preserve href on links
++    },
++  });
++
++  return new Promise((resolve) => {
+     try {
+-        html = !html && sourceUrl ? await fetch_1.fetchHtml(sourceUrl) : html;
+-    }
+-    catch (e) {
+-        console.error(e);
++      if (!html) {
++        throw new Error(
++          "Invalid url or no html provided, please use a html string or url"
++        );
++      }
++      const readabilityUrl = createReadabilityUrl(sourceUrl);
++      const xhtml = convertHtmlToXhtml(html);
++      const document = createJsDomDocument(xhtml);
++      resolve(new readability_node_1.Readability(readabilityUrl, document).parse());
++    } catch (error) {
++      throw new Error("Unable to clean HTML, an issue occurred");
+     }
+-    html = sanitize_html_1.default(html, {
+-        allowedTags: [
+-            ...clean_html_css_1.allowedTags,
+-            ...((config === null || config === void 0 ? void 0 : config.allowedTags) ? config === null || config === void 0 ? void 0 : config.allowedTags : [])
+-        ],
+-        nonTextTags: [
+-            ...clean_html_css_1.nonTextTags,
+-            ...((config === null || config === void 0 ? void 0 : config.nonTextTags) ? config === null || config === void 0 ? void 0 : config.nonTextTags : [])
+-        ]
+-    });
+-    return new Promise(resolve => {
+-        try {
+-            if (!html) {
+-                throw new Error("Invalid url or no html provided, please use a html string or url");
+-            }
+-            const readabilityUrl = createReadabilityUrl(sourceUrl);
+-            const xhtml = convertHtmlToXhtml(html);
+-            const document = createJsDomDocument(xhtml);
+-            resolve(new readability_node_1.Readability(readabilityUrl, document).parse());
+-        }
+-        catch (error) {
+-            throw new Error("Unable to clean HTML an issue occured");
+-        }
+-    });
++  });
+ }
++
+ exports.default = cleanHtml;
+ //# sourceMappingURL=clean-html.js.map
+\ No newline at end of file
